@@ -1,0 +1,35 @@
+/*
+ * Device tree overlay for the AM2320 temperature/humidity sensor.
+ *
+ * Declares the sensor on the Raspberry Pi's i2c-1 bus at address 0x5C.
+ * The "compatible" string is the key the kernel matches against a driver's
+ * of_match_table to decide which driver owns this device.
+ *
+ * Build and load:
+ *   dtc -@ -I dts -O dtb -o am2320.dtbo am2320-overlay.dts
+ *   sudo cp am2320.dtbo /boot/firmware/overlays/
+ *   sudo dtoverlay am2320
+ */
+
+/dts-v1/;
+/plugin/;
+
+/ {
+	compatible = "brcm,bcm2711";	/* Raspberry Pi 4 */
+
+	fragment@0 {
+		target = <&i2c1>;
+
+		__overlay__ {
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "okay";
+
+			am2320: am2320@5c {
+				compatible = "asair,am2320";
+				reg = <0x5c>;
+				status = "okay";
+			};
+		};
+	};
+};

@@ -1,0 +1,27 @@
+# Kernel module build artifacts
+*.o
+*.o.*
+*.ko
+*.mod
+*.mod.c
+*.mod.o
+*.cmd
+.*.cmd
+*.symvers
+*.order
+Module.symvers
+modules.order
+.tmp_versions/
+.module-common.o
+
+# Compiled device tree overlays
+*.dtbo
+
+# Userspace test binaries
+test_am2320
+*.pyc
+__pycache__/
+
+# Editor
+.vscode/
+*.swp
