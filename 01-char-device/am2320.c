@@ -183,7 +183,7 @@ static ssize_t am2320_dev_read(struct file *file, char __user *ubuf,
 	ret = am2320_read_sensor(data);
 	if (ret) {
 		/* A single retry: the sensor may have gone back to sleep */
-		msleep(10);
+		usleep_range(10000, 15000);
 		ret = am2320_read_sensor(data);
 	}
 	/* Snapshot under the lock: formatting below must not read fields a
@@ -247,7 +247,7 @@ static int am2320_probe(struct i2c_client *client)
 	mutex_lock(&data->lock);
 	ret = am2320_read_sensor(data);
 	if (ret) {
-		msleep(10);
+		usleep_range(10000, 15000);
 		ret = am2320_read_sensor(data);
 	}
 	mutex_unlock(&data->lock);

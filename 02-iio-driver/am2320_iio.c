@@ -161,7 +161,7 @@ static int am2320_read_raw(struct iio_dev *indio_dev,
 		ret = am2320_read_sensor(data, &temp, &humid);
 		if (ret) {
 			/* A single retry: the sensor may have gone back to sleep */
-			msleep(10);
+			usleep_range(10000, 15000);
 			ret = am2320_read_sensor(data, &temp, &humid);
 		}
 		mutex_unlock(&data->lock);
@@ -215,7 +215,7 @@ static int am2320_probe(struct i2c_client *client)
 	mutex_lock(&data->lock);
 	ret = am2320_read_sensor(data, &temp, &humid);
 	if (ret) {
-		msleep(10);
+		usleep_range(10000, 15000);
 		ret = am2320_read_sensor(data, &temp, &humid);
 	}
 	mutex_unlock(&data->lock);
