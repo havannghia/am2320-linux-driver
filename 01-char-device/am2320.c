@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0
 /*
- * AM2320 temperature and humidity sensor driver — character device interface.
+ * AM2320 temperature and humidity sensor driver - character device interface.
  *
  * Exposes readings as a formatted string on /dev/am2320:
  *   $ cat /dev/am2320
@@ -18,6 +18,8 @@
 #include <linux/uaccess.h>
 #include <linux/mutex.h>
 #include <linux/delay.h>
+#include <linux/math.h>	/* abs() */
+#include <linux/minmax.h>	/* min_t() */
 
 #define DRIVER_NAME	"am2320"
 #define CLASS_NAME	"am2320_class"
@@ -172,7 +174,7 @@ static ssize_t am2320_dev_read(struct file *file, char __user *ubuf,
 {
 	struct am2320_data *data = file->private_data;
 	char out[64];
-	int len, ret;
+	int len, ret, temp, humid;
 
 	if (*ppos > 0)
 		return 0;
@@ -184,17 +186,26 @@ static ssize_t am2320_dev_read(struct file *file, char __user *ubuf,
 		msleep(10);
 		ret = am2320_read_sensor(data);
 	}
+	/* Snapshot under the lock: formatting below must not read fields a
+	 * concurrent reader could be overwriting after we unlock.
+	 */
+	if (!ret) {
+		temp = data->temperature;
+		humid = data->humidity;
+	}
 	mutex_unlock(&data->lock);
 
 	if (ret)
 		return ret;
 
-	len = snprintf(out, sizeof(out), "Temp: %d.%d C, Humidity: %d.%d %%\n",
-		       data->temperature / 10, abs(data->temperature % 10),
-		       data->humidity / 10, data->humidity % 10);
+	/* temp/10 alone loses the sign for -0.1..-0.9 (integer division
+	 * truncates toward zero), so the sign is handled separately.
+	 */
+	len = snprintf(out, sizeof(out), "Temp: %s%d.%d C, Humidity: %d.%d %%\n",
+		       temp < 0 ? "-" : "", abs(temp) / 10, abs(temp) % 10,
+		       humid / 10, humid % 10);
 
-	if (len > count)
-		len = count;
+	len = min_t(size_t, len, count);
 	if (copy_to_user(ubuf, out, len))
 		return -EFAULT;
 
@@ -245,8 +256,9 @@ static int am2320_probe(struct i2c_client *client)
 		return ret;
 	}
 
-	dev_info(&client->dev, "AM2320 found: %d.%d C, %d.%d %%\n",
-		 data->temperature / 10, abs(data->temperature % 10),
+	dev_info(&client->dev, "AM2320 found: %s%d.%d C, %d.%d %%\n",
+		 data->temperature < 0 ? "-" : "",
+		 abs(data->temperature) / 10, abs(data->temperature) % 10,
 		 data->humidity / 10, data->humidity % 10);
 
 	/* Create /dev/am2320. Unwound in reverse order on failure and in
@@ -328,5 +340,5 @@ module_i2c_driver(am2320_driver);
 
 MODULE_LICENSE("GPL");
 MODULE_AUTHOR("Nghia Ha");
-MODULE_DESCRIPTION("AM2320 temperature/humidity sensor — character device driver");
+MODULE_DESCRIPTION("AM2320 temperature/humidity sensor - character device driver");
 MODULE_VERSION("0.1");

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0
 /*
- * AM2320 temperature and humidity sensor driver — IIO subsystem interface.
+ * AM2320 temperature and humidity sensor driver - IIO subsystem interface.
  *
  * Registers with the kernel's Industrial I/O subsystem, which is the standard
  * framework for sensors and ADCs. Readings appear under sysfs in the units IIO
@@ -20,6 +20,7 @@
 #include <linux/iio/sysfs.h>
 #include <linux/mutex.h>
 #include <linux/delay.h>
+#include <linux/math.h>	/* abs() */
 
 #define DRIVER_NAME		"am2320"
 
@@ -223,8 +224,9 @@ static int am2320_probe(struct i2c_client *client)
 		return ret;
 	}
 
-	dev_info(&client->dev, "AM2320 found: %d.%d C, %d.%d %%\n",
-		 temp / 10, abs(temp % 10), humid / 10, humid % 10);
+	dev_info(&client->dev, "AM2320 found: %s%d.%d C, %d.%d %%\n",
+		 temp < 0 ? "-" : "", abs(temp) / 10, abs(temp) % 10,
+		 humid / 10, humid % 10);
 
 	indio_dev->name = DRIVER_NAME;
 	indio_dev->info = &am2320_info;
@@ -258,7 +260,7 @@ static struct i2c_driver am2320_driver = {
 		.of_match_table	= am2320_of_match,
 	},
 	.probe		= am2320_probe,
-	/* No .remove — every resource is devm_-managed */
+	/* No .remove - every resource is devm_-managed */
 	.id_table	= am2320_id,
 };
 
@@ -266,5 +268,5 @@ module_i2c_driver(am2320_driver);
 
 MODULE_LICENSE("GPL");
 MODULE_AUTHOR("Nghia Ha");
-MODULE_DESCRIPTION("AM2320 temperature/humidity sensor — IIO driver");
+MODULE_DESCRIPTION("AM2320 temperature/humidity sensor - IIO driver");
 MODULE_VERSION("0.2");
